@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cozy Horror Incremental - Yolk & Eye</title>
+<style>
+:root {
+  --bg: #1e1b1b;
+  --panel: #2b2522;
+  --accent: #f2c94c;
+  --accent2: #9ad1d4;
+  --text: #f7f0e9;
+  --muted: #c7b8a1;
+  --danger: #e07a5f;
+  --good: #8bcf6c;
+  --shadow: rgba(0,0,0,0.35);
+  --glow: rgba(242,201,76,0.35);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at 20% 20%, rgba(242,201,76,0.08), transparent 25%),
+              radial-gradient(circle at 80% 0%, rgba(154,209,212,0.08), transparent 30%),
+              var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  background: #221d1b;
+  padding: 10px 16px;
+  box-shadow: 0 2px 6px var(--shadow);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+header .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.resource {
+  background: #2f2825;
+  padding: 8px 12px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05);
+}
+.resource .label { color: var(--muted); font-size: 12px; }
+.resource .value { font-size: 18px; }
+small { color: var(--muted); }
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.2fr 1.8fr;
+  gap: 12px;
+  padding: 12px;
+}
+#left {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#click-area {
+  background: linear-gradient(135deg, #2e2421, #392d29);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 4px 10px var(--shadow), 0 0 0 1px rgba(255,255,255,0.05);
+  text-align: center;
+}
+#yolk-btn {
+  width: 100%;
+  height: 150px;
+  background: radial-gradient(circle at 30% 30%, #ffe39f, #f2c94c 50%, #c48c35);
+  border: none;
+  border-radius: 12px;
+  color: #3b2b16;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.35);
+  cursor: pointer;
+  position: relative;
+  outline: none;
+  box-shadow: 0 6px 18px var(--shadow), 0 0 0 3px rgba(255,255,255,0.08);
+  transition: transform 0.05s ease;
+}
+#yolk-btn:active, #yolk-btn:focus-visible { transform: translateY(2px) scale(0.99); box-shadow: 0 3px 10px var(--shadow), 0 0 0 3px var(--glow); }
+#yolk-btn:after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 15px rgba(255,255,255,0.35);
+  pointer-events: none;
+  opacity: 0.35;
+}
+#click-feedback { height: 22px; margin-top: 8px; color: var(--accent2); min-height: 22px; }
+#tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tab-btn { background: #2d2421; border: none; padding: 8px 12px; border-radius: 8px; color: var(--text); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); }
+.tab-btn.active { background: #3d2f2a; box-shadow: 0 0 0 2px var(--accent); color: var(--accent); }
+#panels { background: #241d1b; border-radius: 12px; padding: 10px; box-shadow: 0 4px 12px var(--shadow); }
+.panel { display: none; }
+.panel.active { display: block; }
+.list { display: grid; gap: 8px; }
+.item { background: #2d2421; padding: 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.item .info { flex: 1; }
+button.buy { background: #f2c94c; color: #3b2b16; border: none; border-radius: 8px; padding: 8px 10px; cursor: pointer; font-weight: 700; min-width: 120px; }
+button.buy:disabled { opacity: 0.5; cursor: not-allowed; }
+.tag { padding: 2px 6px; border-radius: 6px; font-size: 12px; background: #3a312e; color: var(--muted); }
+.section-title { font-size: 18px; margin: 10px 0; }
+#upgrade-search { width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #3a312e; background: #1f1917; color: var(--text); }
+#purchase-mode { display: flex; gap: 6px; align-items: center; }
+.badge { display: inline-block; padding: 2px 8px; background: #3b312d; border-radius: 6px; margin-right: 6px; font-size: 12px; }
+.achievement { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: center; background: #2d2521; padding: 8px; border-radius: 8px; }
+.achievement.locked { opacity: 0.4; filter: grayscale(0.4); }
+#event-modal, #overlay, #offline-modal, #reset-modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.6); z-index: 15; }
+.modal { background: #2d2521; padding: 16px; border-radius: 12px; max-width: 520px; width: 90%; box-shadow: 0 10px 30px var(--shadow); }
+.modal button { margin-top: 8px; }
+.choice { background: #332a27; padding: 10px; border-radius: 8px; margin-top: 8px; }
+.tooltip { position: relative; cursor: help; }
+.tooltip:hover .tip { opacity: 1; visibility: visible; }
+.tip { position: absolute; bottom: 110%; left: 50%; transform: translateX(-50%); background: #0f0c0b; padding: 8px; border-radius: 8px; color: var(--text); width: 240px; box-shadow: 0 6px 12px var(--shadow); opacity: 0; visibility: hidden; transition: opacity 0.2s; z-index: 10; }
+.progress { background: #413530; border-radius: 8px; overflow: hidden; height: 10px; }
+.progress .fill { height: 100%; background: linear-gradient(90deg, #f2c94c, #f29e4c); width: 0%; }
+#crt-overlay { pointer-events: none; position: fixed; inset:0; background: repeating-linear-gradient(0deg, rgba(255,255,255,0.03), rgba(255,255,255,0.03) 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px); mix-blend-mode: screen; opacity: 0.4; display:none; z-index: 20; }
+@media (max-width: 1000px) {
+  main { grid-template-columns: 1fr; }
+  #yolk-btn { height: 120px; }
+}
+</style>
+</head>
+<body>
+<div id="crt-overlay"></div>
+<header>
+  <div class="row">
+    <div class="resource" aria-live="polite">
+      <div class="label">Yolk</div>
+      <div class="value" id="yolk-count">0</div>
+      <small id="yolk-rate">+0/s</small>
+    </div>
+    <div class="resource">
+      <div class="label">Static</div>
+      <div class="value" id="static-count">0</div>
+      <small id="static-rate">+0/s</small>
+    </div>
+    <div class="resource">
+      <div class="label">Eyes (Prestige)</div>
+      <div class="value" id="eyes-count">0</div>
+      <small id="eyes-gain">Gain 0 on reset</small>
+    </div>
+    <div class="resource">
+      <div class="label">Last Save</div>
+      <div class="value" id="last-save">Never</div>
+      <small id="time-played">0m played</small>
+    </div>
+  </div>
+</header>
+<main>
+  <section id="left">
+    <div id="click-area" aria-label="Main action">
+      <button id="yolk-btn" aria-label="Gather Yolk (Space/Enter)">Gather Yolk</button>
+      <div id="click-feedback" aria-live="polite"></div>
+      <div class="progress" aria-label="Prestige readiness">
+        <div class="fill" id="prestige-progress"></div>
+      </div>
+      <div style="margin-top:8px;">
+        <button id="prestige-btn" class="buy" style="width:100%;" disabled>Open the Eye (Prestige)</button>
+      </div>
+    </div>
+    <div id="purchase-mode">
+      <span>Buy:</span>
+      <button class="tab-btn" data-buy="1">x1</button>
+      <button class="tab-btn" data-buy="10">x10</button>
+      <button class="tab-btn" data-buy="max">Max</button>
+    </div>
+  </section>
+  <section id="right">
+    <div id="tabs">
+      <button class="tab-btn active" data-tab="buildings">Buildings</button>
+      <button class="tab-btn" data-tab="upgrades">Upgrades</button>
+      <button class="tab-btn" data-tab="prestige">Prestige</button>
+      <button class="tab-btn" data-tab="lore">Lore</button>
+      <button class="tab-btn" data-tab="achievements">Achievements</button>
+      <button class="tab-btn" data-tab="stats">Stats</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </div>
+    <div id="panels">
+      <div class="panel active" id="panel-buildings">
+        <div class="list" id="building-list"></div>
+      </div>
+      <div class="panel" id="panel-upgrades">
+        <input id="upgrade-search" type="text" placeholder="Search upgrades..." aria-label="Search upgrades">
+        <div class="list" id="upgrade-list"></div>
+      </div>
+      <div class="panel" id="panel-prestige">
+        <h3 class="section-title">Eyes Shop (permanent)</h3>
+        <div class="list" id="prestige-upgrades"></div>
+        <h3 class="section-title">Ritual Slots</h3>
+        <div id="rituals"></div>
+      </div>
+      <div class="panel" id="panel-lore">
+        <div class="list" id="lore-list"></div>
+      </div>
+      <div class="panel" id="panel-achievements">
+        <div class="list" id="achievement-list"></div>
+      </div>
+      <div class="panel" id="panel-stats">
+        <div id="stats"></div>
+      </div>
+      <div class="panel" id="panel-settings">
+        <div class="list">
+          <div class="item">
+            <div class="info">
+              <div>Autosave Interval (sec)</div>
+              <small>How often your game saves automatically.</small>
+            </div>
+            <input id="autosave" type="number" min="5" max="300" step="5" value="30" aria-label="Autosave interval seconds">
+          </div>
+          <div class="item">
+            <div class="info"><div>Offline Cap (hours)</div><small>Maximum hours counted when you return.</small></div>
+            <input id="offline-cap" type="number" min="1" max="72" value="24" aria-label="Offline cap hours">
+          </div>
+          <div class="item">
+            <div class="info"><div>Mute All</div><small>Silence ambience and clicks.</small></div>
+            <input id="mute" type="checkbox" aria-label="Mute audio">
+          </div>
+          <div class="item">
+            <div class="info"><div>Volume</div><small>Adjust subtle hums and blips.</small></div>
+            <input id="volume" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Volume slider">
+          </div>
+          <div class="item">
+            <div class="info"><div>CRT Overlay</div><small>Toggle scanlines & glow.</small></div>
+            <input id="crt-toggle" type="checkbox" aria-label="CRT overlay toggle">
+          </div>
+          <div class="item">
+            <div class="info"><div>Number Format</div><small>Choose how large numbers display.</small></div>
+            <select id="number-format" aria-label="Number format">
+              <option value="default">Compact</option>
+              <option value="scientific">Scientific</option>
+            </select>
+          </div>
+          <div class="item">
+            <div class="info"><div>Export Save</div><small>Copy your encoded save.</small></div>
+            <button id="export-btn" class="buy">Export</button>
+          </div>
+          <div class="item">
+            <div class="info"><div>Import Save</div><small>Paste an encoded save string.</small></div>
+            <button id="import-btn" class="buy">Import</button>
+          </div>
+          <div class="item">
+            <div class="info"><div>Hard Reset</div><small>Start over. You will keep nothing.</small></div>
+            <button id="reset-btn" class="buy" style="background: var(--danger); color:white;">Hard Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="event-modal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <h3>Broadcast Interruption</h3>
+    <p id="event-text"></p>
+    <div id="event-choices"></div>
+    <button id="close-event" class="tab-btn" style="margin-top:10px;">Ignore</button>
+  </div>
+</div>
+<div id="offline-modal">
+  <div class="modal">
+    <h3>While you were away...</h3>
+    <p id="offline-summary"></p>
+    <button id="offline-ok" class="buy">Cozy</button>
+  </div>
+</div>
+<div id="reset-modal">
+  <div class="modal">
+    <h3>Confirm Hard Reset?</h3>
+    <p>This clears all progress, including Eyes. Are you sure?</p>
+    <button id="reset-confirm" class="buy" style="background: var(--danger); color:white;">Yes, clear it</button>
+    <button id="reset-cancel" class="tab-btn">Cancel</button>
+  </div>
+</div>
+<div id="overlay" aria-hidden="true"></div>
+<div id="toast" style="position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#2d2521;padding:10px 14px;border-radius:8px;box-shadow:0 6px 18px var(--shadow);display:none;z-index:30;">Toast</div>
+<script>
+(() => {
+  const VERSION = 1;
+  const TICK_MS = 100;
+  const RENDER_MS = 100;
+  const SAVE_KEY = 'cozy_horror_save';
+  const defaultState = () => ({
+    version: VERSION,
+    yolk: 0,
+    static: 0,
+    eyes: 0,
+    lifetimeYolk: 0,
+    lifetimeClicks: 0,
+    lifetimeStatic: 0,
+    timePlayed: 0,
+    prestigeCount: 0,
+    bestYolkRate: 0,
+    bestStaticRate: 0,
+    buildings: {},
+    upgrades: {},
+    prestigeUpgrades: {},
+    rituals: { slots: [null, null], unlocked: false },
+    achievements: {},
+    lore: {},
+    lastSave: Date.now(),
+    settings: { autosave: 30, offlineCap: 24, mute:false, volume:0.5, crt:false, numberFormat:'default' },
+    pendingOffline: null
+  });
+
+  const buildingDefs = [
+    {id:'hand', name:'Warm Hands', desc:'Cup yolk gently with your palms.', baseCost:10, growth:1.12, yolk:0.2, unlock:0},
+    {id:'whisk', name:'Humming Whisk', desc:'Stirs quietly on its own.', baseCost:50, growth:1.12, yolk:1, unlock:0},
+    {id:'oven', name:'Kind Oven', desc:'Glows with sleepy heat.', baseCost:200, growth:1.13, yolk:5, unlock:0},
+    {id:'radio', name:'Dusty Radio', desc:'Finds yolk between stations.', baseCost:800, growth:1.14, yolk:18, unlock:0},
+    {id:'puppet', name:'Midnight Puppet', desc:'Performs for unseen guests.', baseCost:3000, growth:1.15, yolk:50, unlock:0},
+    {id:'projector', name:'Slide Projector', desc:'Projects eggshell constellations.', baseCost:12000, growth:1.16, yolk:180, unlock:0},
+    {id:'attic', name:'Attic Choir', desc:'Hums through wooden beams.', baseCost:60000, growth:1.16, yolk:620, static:0.05, unlock:1000},
+    {id:'tower', name:'Beacon Tower', desc:'Sweeps the fog for stray yolk.', baseCost:250000, growth:1.17, yolk:2000, static:0.2, unlock:5000},
+    {id:'mirror', name:'Polished Mirror', desc:'Reflects cozy doubles.', baseCost:1000000, growth:1.17, yolk:7500, static:0.6, unlock:20000},
+    {id:'signal', name:'Signal Orchard', desc:'Grows humming antennas.', baseCost:6000000, growth:1.18, yolk:26000, static:1.8, unlock:80000}
+  ];
+
+  const ritualOptions = [
+    {id:'calm', name:'Calm Glow', desc:'+10% building output', effect: s=> s.multipliers.ritualBuilding += 0.1},
+    {id:'sharp', name:'Sharp Click', desc:'+20% click power', effect: s=> s.multipliers.ritualClick += 0.2},
+    {id:'drift', name:'Drifting Static', desc:'Static +15%', effect: s=> s.multipliers.ritualStatic += 0.15},
+    {id:'serene', name:'Serene Wait', desc:'-10% event cooldown', effect: s=> s.multipliers.eventCooldown *= 0.9}
+  ];
+
+  const upgradeDefs = (()=>{
+    const arr = [
+      {id:'tap1', name:'Palm Memory', desc:'+1 yolk per click', cost:30, req:{yolk:0}},
+      {id:'tap2', name:'Whispered Tap', desc:'Clicks +50%', cost:200, req:{yolk:0}},
+      {id:'tap3', name:'Echoing Tap', desc:'Clicks scale with Eyes', cost:1500, req:{yolk:0}},
+      {id:'hand1', name:'Warm Hands II', desc:'Hands x2', cost:80, req:{building:'hand', count:5}},
+      {id:'whisk1', name:'Whisk Rhythm', desc:'Whisks x2', cost:200, req:{building:'whisk', count:5}},
+      {id:'oven1', name:'Oven Song', desc:'Ovens x2', cost:500, req:{building:'oven', count:5}},
+      {id:'radio1', name:'Radio Chorus', desc:'Radios x2', cost:1800, req:{building:'radio', count:5}},
+      {id:'puppet1', name:'Puppet Strings', desc:'Puppets x2', cost:6000, req:{building:'puppet', count:5}},
+      {id:'projector1', name:'Slide Click', desc:'Projectors x2', cost:15000, req:{building:'projector', count:5}},
+      {id:'attic1', name:'Attic Harmony', desc:'Choirs x2', cost:80000, req:{building:'attic', count:3}},
+      {id:'tower1', name:'Beacon Lens', desc:'Towers x2', cost:300000, req:{building:'tower', count:3}},
+      {id:'mirror1', name:'Mirror Twins', desc:'Mirrors x2', cost:1200000, req:{building:'mirror', count:3}},
+      {id:'signal1', name:'Orchard Roots', desc:'Signals x2', cost:7000000, req:{building:'signal', count:2}},
+      {id:'hand2', name:'Hand to Whisk', desc:'Hands gain 5% of Whisk output', cost:300, req:{building:'whisk', count:10}},
+      {id:'whisk2', name:'Whisk to Oven', desc:'Whisks gain 5% of Oven output', cost:1200, req:{building:'oven', count:8}},
+      {id:'oven2', name:'Oven to Radio', desc:'Ovens gain 5% of Radio output', cost:3500, req:{building:'radio', count:8}},
+      {id:'radio2', name:'Radio to Puppet', desc:'Radios gain 5% of Puppet output', cost:9500, req:{building:'puppet', count:6}},
+      {id:'puppet2', name:'Puppet to Projector', desc:'Puppets gain 5% of Projector output', cost:30000, req:{building:'projector', count:5}},
+      {id:'projector2', name:'Projector to Choir', desc:'Projectors gain 5% of Choir output', cost:90000, req:{building:'attic', count:4}},
+      {id:'static1', name:'Collect Static', desc:'Unlocks Static trickle', cost:5000, req:{yolk:2000}},
+      {id:'static2', name:'Static Hands', desc:'Hands produce static 0.01', cost:12000, req:{up:'static1'}},
+      {id:'static3', name:'Static Weave', desc:'+25% Static gain', cost:60000, req:{up:'static1'}},
+      {id:'event1', name:'Gentle Antenna', desc:'Events slightly more common', cost:9000, req:{yolk:7000}},
+      {id:'event2', name:'Kind Choice', desc:'Events give +20% rewards', cost:26000, req:{up:'event1'}},
+      {id:'clickstatic', name:'Hiss Tap', desc:'Clicks give small static', cost:22000, req:{up:'static1'}},
+      {id:'soft1', name:'Velvet Cap', desc:'Softcap later', cost:100000, req:{yolk:80000}},
+      {id:'prest1', name:'Eye Murmur', desc:'Unlock prestige preparation', cost:120000, req:{yolk:100000}},
+      {id:'attic2', name:'Choir Echo', desc:'Choirs x2.5', cost:140000, req:{building:'attic', count:6}},
+      {id:'tower2', name:'Beacon Echo', desc:'Towers x2.5', cost:500000, req:{building:'tower', count:6}},
+      {id:'mirror2', name:'Mirror Echo', desc:'Mirrors x2.5', cost:1500000, req:{building:'mirror', count:6}},
+      {id:'signal2', name:'Signal Echo', desc:'Signals x2.5', cost:8000000, req:{building:'signal', count:4}},
+      {id:'clickcombo', name:'Click-Choir', desc:'+1% click per Choir', cost:60000, req:{building:'attic', count:2}},
+      {id:'clicktower', name:'Click-Beacon', desc:'+1% click per Tower', cost:200000, req:{building:'tower', count:2}},
+      {id:'staticloop', name:'Static Loop', desc:'Static boosts yolk +10% per static tier', cost:300000, req:{up:'static1'}},
+      {id:'ritualprep', name:'Set the Circle', desc:'Unlock ritual slots after first Eye', cost:0, req:{eyes:1}},
+      {id:'event3', name:'Static Screen', desc:'Events may grant static bursts', cost:500000, req:{up:'event2'}},
+      {id:'projector3', name:'Slide to Signal', desc:'Projectors boost Signals +5%', cost:2000000, req:{building:'signal', count:3}},
+      {id:'mirror3', name:'Mirror Static', desc:'Mirrors generate +0.2 static', cost:3000000, req:{up:'static1'}},
+      {id:'hand3', name:'Steady Hands', desc:'+0.5 yolk per click', cost:80000, req:{building:'hand', count:20}},
+      {id:'whisk3', name:'Metal Whisper', desc:'+0.25 static per whisk', cost:400000, req:{building:'whisk', count:25}},
+      {id:'tower3', name:'Beacon Soft Light', desc:'Towers give +2% to all buildings', cost:900000, req:{building:'tower', count:8}},
+      {id:'signal3', name:'Orchard Bloom', desc:'Signals x3', cost:15000000, req:{building:'signal', count:6}},
+      {id:'yolkstatic', name:'Golden Noise', desc:'Static boosts click by 50%', cost:700000, req:{up:'static1'}},
+      {id:'event4', name:'Broadcast Host', desc:'Events occur 10% faster, safer', cost:1200000, req:{up:'event2'}}
+    ];
+    return arr;
+  })();
+
+  const achievementDefs = [
+    {id:'ach1', name:'First Glow', desc:'Collect 100 Yolk', check:s=>s.lifetimeYolk>=100},
+    {id:'ach2', name:'Gentle Stir', desc:'Own 10 Whisks', check:s=>getBuilding('whisk')>=10},
+    {id:'ach3', name:'Comfort Heat', desc:'Own 10 Ovens', check:s=>getBuilding('oven')>=10},
+    {id:'ach4', name:'Local Broadcast', desc:'Own 5 Radios', check:s=>getBuilding('radio')>=5},
+    {id:'ach5', name:'Midnight Puppet', desc:'Own 5 Puppets', check:s=>getBuilding('puppet')>=5},
+    {id:'ach6', name:'Project The Egg', desc:'Own 5 Projectors', check:s=>getBuilding('projector')>=5},
+    {id:'ach7', name:'Attic Friends', desc:'Own 3 Choirs', check:s=>getBuilding('attic')>=3},
+    {id:'ach8', name:'Tower Sweep', desc:'Own 3 Towers', check:s=>getBuilding('tower')>=3},
+    {id:'ach9', name:'Mirror Talk', desc:'Own 3 Mirrors', check:s=>getBuilding('mirror')>=3},
+    {id:'ach10', name:'Signal Grove', desc:'Own 2 Signal Orchards', check:s=>getBuilding('signal')>=2},
+    {id:'ach11', name:'Click Habit', desc:'Click 500 times', check:s=>s.lifetimeClicks>=500},
+    {id:'ach12', name:'Static Whisper', desc:'Earn 50 Static', check:s=>s.lifetimeStatic>=50},
+    {id:'ach13', name:'Eyes Open', desc:'Prestige once', check:s=>s.prestigeCount>=1},
+    {id:'ach14', name:'Warm City', desc:'50K Yolk stored', check:s=>s.yolk>=50000},
+    {id:'ach15', name:'Broadcast Keeper', desc:'Trigger 10 events', check:s=>s.statsEvents>=10},
+    {id:'ach16', name:'Soft Glow', desc:'Reach 1K Yolk/sec', check:s=>getYolkPerSec(s)>=1000},
+    {id:'ach17', name:'Drift Static', desc:'Reach 5 Static/sec', check:s=>getStaticPerSec(s)>=5},
+    {id:'ach18', name:'Eye City', desc:'Hold 10 Eyes', check:s=>s.eyes>=10},
+    {id:'ach19', name:'Calm Reset', desc:'Prestige twice', check:s=>s.prestigeCount>=2},
+    {id:'ach20', name:'Infinite Stir', desc:'Own 100 total buildings', check:s=>totalBuildings()>=100},
+    {id:'ach21', name:'Golden Choir', desc:'Choir output 10K/s', check:s=>getBuildingRate('attic')>=10000},
+    {id:'ach22', name:'Mirror Static', desc:'Mirror static unlocked', check:s=>state.upgrades['mirror3']},
+    {id:'ach23', name:'Signal Bloom', desc:'Signals x6 owned', check:s=>getBuilding('signal')>=6},
+    {id:'ach24', name:'Unblinking', desc:'Own 25 Eyes', check:s=>s.eyes>=25},
+    {id:'ach25', name:'Drifting Hours', desc:'Play for 2 hours', check:s=>s.timePlayed>=7200}
+  ];
+
+  const loreEntries = [
+    'The lamp on the counter warms the yolk bowl. Someone hums a song you almost remember.',
+    'Neighbors in Luivul leave notes: "the eggs keep glowing brighter".',
+    'You find a VHS labeled "EYE". Static when played, but the room feels watched.',
+    'The oven door smiles in the reflection of its window.',
+    'A late-night puppet show plays with no audience. You clap; it bows.',
+    'Between radio hiss, a voice thanks you for keeping the light low.',
+    'Projector slides show kitchen tables that are not yours.',
+    'Choirs in the attic hold a note that never stops, comforting like wind.',
+    'Beacon towers sweep over quiet streets, illuminating drifting yolk motes.',
+    'Mirrors whisper compliments about your posture.',
+    'Signal orchards bloom with copper petals; birds made of foil nest there.',
+    'Static condenses into pearls. They hum when warmed.',
+    'A diary entry: "The yolk watches kindly. The eye closes only when fed."',
+    'Broadcast log: "Midnight cooking lesson cancelled. The host is already inside the camera."',
+    'Neighbors wave with oven mitts on. Always oven mitts.',
+    'You wake to find your hands still stirring imaginary batter.',
+    'Warm tea tastes faintly metallic, like antenna rain.',
+    'Another VHS: footage of your living room, five minutes into the future.',
+    'A small eye is painted under the table. It blinks when you stand up.',
+    'A lullaby repeats from the radio: "Open when ready."'
+  ];
+
+  const prestigeUpgrades = [
+    {id:'p1', name:'Eye Focus', desc:'Click power +50%', cost:1},
+    {id:'p2', name:'Eye Heat', desc:'Building output +15%', cost:1},
+    {id:'p3', name:'Eye Static', desc:'Static gain +25%', cost:2},
+    {id:'p4', name:'Eye Patience', desc:'Offline cap +6h', cost:2},
+    {id:'p5', name:'Eye Clarity', desc:'Events +15% reward', cost:2},
+    {id:'p6', name:'Eye Blink', desc:'Prestige gives +10% more Eyes', cost:3},
+    {id:'p7', name:'Eye Comfort', desc:'Softcap later by 20%', cost:3},
+    {id:'p8', name:'Eye Chorus', desc:'Choirs +50%', cost:3},
+    {id:'p9', name:'Eye Beacon', desc:'Towers +50%', cost:3},
+    {id:'p10', name:'Eye Orchard', desc:'Signals +50%', cost:4},
+    {id:'p11', name:'Eye Automation', desc:'Auto-buy affordable buildings slowly', cost:4},
+    {id:'p12', name:'Eye Ritual', desc:'Ritual slots active', cost:5}
+  ];
+
+  const events = [
+    {text:'A fuzzy channel invites you to share tea or open the back door.', choices:[
+      {label:'Share tea (+yolk)', effect:(s,m)=>s.yolk+=getYolkPerSec(s)*5*m},
+      {label:'Open door (+static)', effect:(s,m)=>s.static+=Math.max(1,getStaticPerSec(s)*10*m)}]},
+    {text:'Puppet whispers: "Trade applause or silence?"', choices:[
+      {label:'Applaud (+click power)', effect:(s,m)=>s.bonusClick += 1*m},
+      {label:'Silence (+static pulse)', effect:(s,m)=>s.static+=5*m}],},
+    {text:'Radio asks for a story.', choices:[
+      {label:'Tell cozy tale (+yolk burst)', effect:(s,m)=>s.yolk+=getYolkPerSec(s)*8*m},
+      {label:'Hum static (+static gain)', effect:(s,m)=>s.static+=2*m}],},
+    {text:'Beacon sweeps. Choose where to shine.', choices:[
+      {label:'Kitchen (+building buff)', effect:(s,m)=>s.tempBuilding*=1.1*m},
+      {label:'Sky (+event rate)', effect:(s,m)=>s.tempEvent*=0.9*m}]},
+    {text:'Mirror fogs up; write a word.', choices:[
+      {label:'"calm" (+safe yolk)', effect:(s,m)=>s.yolk+=50*m},
+      {label:'"eye" (+mild risk)', effect:(s,m)=>{s.yolk+=20*m; s.static+=4*m;}}]}
+  ];
+
+  let state = defaultState();
+  let tickTimer, renderTimer, autosaveTimer;
+  let audioCtx, clickGain, ambienceGain, ambienceNode;
+  let currentEventCooldown = 10;
+  let uiBuyMode = '1';
+  let pendingToast;
+
+  function loadState(){
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw){
+      try {
+        const data = JSON.parse(atob(raw));
+        if(data.version !== VERSION){
+          data.version = VERSION;
+        }
+        state = {...defaultState(), ...data};
+      } catch(e){
+        console.error('Save corrupted', e);
+      }
+    }
+    buildingDefs.forEach(b=>{ if(state.buildings[b.id]==null) state.buildings[b.id]=0; });
+    upgradeDefs.forEach(u=>{ if(state.upgrades[u.id]==null) state.upgrades[u.id]=false; });
+    prestigeUpgrades.forEach(p=>{ if(state.prestigeUpgrades[p.id]==null) state.prestigeUpgrades[p.id]=false; });
+    achievementDefs.forEach(a=>{ if(state.achievements[a.id]==null) state.achievements[a.id]=false; });
+    loreEntries.forEach((_,i)=>{ if(state.lore[i]==null) state.lore[i]=false; });
+    if(!state.statsEvents) state.statsEvents = 0;
+    if(!state.bonusClick) state.bonusClick = 0;
+    if(!state.tempBuilding) state.tempBuilding = 1;
+    if(!state.tempEvent) state.tempEvent = 1;
+    if(!state.lifetimeStatic) state.lifetimeStatic = 0;
+    if(!state.bestYolkRate) state.bestYolkRate = 0;
+    if(!state.bestStaticRate) state.bestStaticRate = 0;
+    if(!state.rituals) state.rituals = {slots:[null,null], unlocked:false};
+    if(!state.settings) state.settings = defaultState().settings;
+    if(state.pendingOffline==null){
+      const capHours = state.settings.offlineCap + (state.prestigeUpgrades['p4']?6:0);
+      const elapsed = Math.min(capHours*3600, (Date.now()-state.lastSave)/1000);
+      const gains = computeOffline(elapsed);
+      state.yolk += gains.yolk;
+      state.static += gains.static;
+      state.lifetimeYolk += gains.yolk;
+      state.lifetimeStatic += gains.static;
+      state.timePlayed += elapsed;
+      state.pendingOffline = gains;
+    }
+  }
+
+  function computeOffline(seconds){
+    const yolkGain = getYolkPerSec(state) * seconds;
+    const staticGain = getStaticPerSec(state) * seconds;
+    return {yolk: yolkGain, static: staticGain, seconds};
+  }
+
+  function saveState(){
+    state.lastSave = Date.now();
+    localStorage.setItem(SAVE_KEY, btoa(JSON.stringify(state)));
+    document.getElementById('last-save').textContent = new Date(state.lastSave).toLocaleTimeString();
+  }
+
+  function formatNumber(n){
+    const fmt = state.settings.numberFormat;
+    if(!isFinite(n)) return '∞';
+    if(n===0) return '0';
+    if(fmt==='scientific'){ const e = Math.floor(Math.log10(Math.abs(n))); if(e<6) return n.toLocaleString(undefined,{maximumFractionDigits:2}); return (n/Math.pow(10,e)).toFixed(3)+'e'+e; }
+    const abs = Math.abs(n);
+    if(abs<1000) return n.toFixed(2).replace(/\.00$/,'');
+    const units = ['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+    let u=-1; while(abs>=1000 && u<units.length-1){ n/=1000; u++; abs/=1000; }
+    return n.toFixed(3).replace(/\.0+$/,'')+units[u];
+  }
+
+  function getBuilding(id){ return state.buildings[id]||0; }
+  function totalBuildings(){ return buildingDefs.reduce((a,b)=>a+getBuilding(b.id),0); }
+  function getBuildingRate(id){ const b = buildingDefs.find(x=>x.id===id); return getBuilding(id)*b.yolk*getYolkMultiplier(); }
+
+  function applyRituals(mult){
+    if(!state.rituals.unlocked) return;
+    state.rituals.slots.forEach(slot=>{ const opt = ritualOptions.find(o=>o.id===slot); if(opt) opt.effect(mult); });
+  }
+
+  function getMultipliers(){
+    const mult = { click:1, building:1, static:1, ritualBuilding:0, ritualClick:0, ritualStatic:0, eventCooldown:1 };
+    mult.eventReward = 1;
+    if(state.prestigeUpgrades['p1']) mult.click *=1.5;
+    if(state.prestigeUpgrades['p2']) mult.building *=1.15;
+    if(state.prestigeUpgrades['p3']) mult.static *=1.25;
+    if(state.prestigeUpgrades['p4']) mult.offline = true;
+    if(state.prestigeUpgrades['p5']) mult.eventReward*=1.15;
+    if(state.prestigeUpgrades['p6']) mult.eyeBonus=1.1; else mult.eyeBonus=1;
+    if(state.prestigeUpgrades['p7']) mult.softcap=1.2; else mult.softcap=1;
+    if(state.prestigeUpgrades['p8']) mult.choir=1.5; else mult.choir=1;
+    if(state.prestigeUpgrades['p9']) mult.tower=1.5; else mult.tower=1;
+    if(state.prestigeUpgrades['p10']) mult.signal=1.5; else mult.signal=1;
+    if(state.prestigeUpgrades['p11']) mult.auto=1; else mult.auto=0;
+    if(state.prestigeUpgrades['p12']) mult.ritual=true; else mult.ritual=false;
+    if(state.upgrades['soft1']) mult.softcap *=1.3;
+    mult.softDelay = mult.softcap;
+    applyRituals(mult);
+    if(mult.ritual) state.rituals.unlocked = true;
+    return mult;
+  }
+
+  function getClickPower(){
+    let power = 1 + state.bonusClick;
+    if(state.upgrades['tap1']) power += 1;
+    if(state.upgrades['hand3']) power += 0.5;
+    power *= 1 + state.eyes*0.05;
+    if(state.upgrades['tap2']) power *= 1.5;
+    if(state.upgrades['tap3']) power *= (1 + state.eyes*0.1);
+    if(state.upgrades['clickcombo']) power *= (1 + getBuilding('attic')*0.01);
+    if(state.upgrades['clicktower']) power *= (1 + getBuilding('tower')*0.01);
+    if(state.upgrades['yolkstatic']) power *= 1.5;
+    const mult = getMultipliers();
+    power *= mult.click * (1+mult.ritualClick);
+    return applySoftcap(power, mult.softDelay);
+  }
+
+  function getYolkMultiplier(){
+    let mult = 1 + (state.eyes*0.1);
+    if(state.upgrades['hand1']) mult *=2;
+    if(state.upgrades['whisk1']) mult *=2;
+    if(state.upgrades['oven1']) mult *=2;
+    if(state.upgrades['radio1']) mult *=2;
+    if(state.upgrades['puppet1']) mult *=2;
+    if(state.upgrades['projector1']) mult *=2;
+    if(state.upgrades['attic1']) mult *=2;
+    if(state.upgrades['tower1']) mult *=2;
+    if(state.upgrades['mirror1']) mult *=2;
+    if(state.upgrades['signal1']) mult *=2;
+    if(state.upgrades['attic2']) mult *=2.5;
+    if(state.upgrades['tower2']) mult *=2.5;
+    if(state.upgrades['mirror2']) mult *=2.5;
+    if(state.upgrades['signal2']) mult *=2.5;
+    if(state.upgrades['tower3']) mult *=1 + getBuilding('tower')*0.02;
+    const m = getMultipliers();
+    mult *= m.building * (1+m.ritualBuilding);
+    if(state.upgrades['hand2']) mult += getBuilding('whisk')*0.05;
+    if(state.upgrades['whisk2']) mult += getBuilding('oven')*0.05;
+    if(state.upgrades['oven2']) mult += getBuilding('radio')*0.05;
+    if(state.upgrades['radio2']) mult += getBuilding('puppet')*0.05;
+    if(state.upgrades['puppet2']) mult += getBuilding('projector')*0.05;
+    if(state.upgrades['projector2']) mult += getBuilding('attic')*0.05;
+    if(state.upgrades['projector3']) mult += getBuilding('signal')*0.05;
+    if(state.upgrades['staticloop']) mult *= 1 + getStaticPerSec(state)*0.1;
+    mult *= (state.tempBuilding||1);
+    if(m.choir) mult *= (1 + (getBuilding('attic')>0 ? (m.choir-1):0));
+    if(m.tower) mult *= (1 + (getBuilding('tower')>0 ? (m.tower-1):0));
+    if(m.signal) mult *= (1 + (getBuilding('signal')>0 ? (m.signal-1):0));
+    return applySoftcap(mult, m.softDelay);
+  }
+
+  function getStaticMultiplier(){
+    let mult = 1;
+    if(state.upgrades['static3']) mult *=1.25;
+    if(state.upgrades['event2']) mult *=1.2;
+    if(state.upgrades['yolkstatic']) mult *=1.5;
+    const m = getMultipliers();
+    mult *= m.static * (1+m.ritualStatic);
+    return mult;
+  }
+
+  function applySoftcap(value, delay){
+    const cap = 1e6 * delay;
+    if(value<=cap) return value;
+    return cap * Math.pow(value/cap,0.6);
+  }
+
+  function getYolkPerSec(s){
+    const mult = getYolkMultiplier();
+    let total = 0;
+    buildingDefs.forEach(b=>{
+      let base = b.yolk;
+      if(b.id==='attic' && getMultipliers().choir) base*=getMultipliers().choir;
+      if(b.id==='tower' && getMultipliers().tower) base*=getMultipliers().tower;
+      if(b.id==='signal' && getMultipliers().signal) base*=getMultipliers().signal;
+      total += getBuilding(b.id) * base;
+    });
+    total *= mult;
+    if(state.upgrades['staticloop']) total *= 1 + getStaticPerSec(s)*0.05;
+    state.bestYolkRate = Math.max(state.bestYolkRate, total);
+    return total;
+  }
+
+  function getStaticPerSec(s){
+    let total = 0;
+    buildingDefs.forEach(b=>{ if(b.static){ total += getBuilding(b.id)*b.static; }});
+    if(state.upgrades['static2']) total += getBuilding('hand')*0.01;
+    if(state.upgrades['clickstatic']) total += state.lifetimeClicks*0.0001;
+    if(state.upgrades['mirror3']) total += getBuilding('mirror')*0.2;
+    if(state.upgrades['whisk3']) total += getBuilding('whisk')*0.25;
+    const mult = getStaticMultiplier();
+    total *= mult;
+    state.bestStaticRate = Math.max(state.bestStaticRate, total);
+    return total;
+  }
+
+  function clickYolk(){
+    const power = getClickPower();
+    state.yolk += power;
+    state.lifetimeYolk += power;
+    if(state.upgrades['clickstatic']){ const s = 0.01; state.static += s; state.lifetimeStatic += s; }
+    state.lifetimeClicks++;
+    showFeedback('+'+formatNumber(power)+' yolk');
+    playClick();
+    triggerEventChance();
+  }
+
+  function showFeedback(text){
+    const el = document.getElementById('click-feedback');
+    el.textContent = text;
+    el.style.opacity = '1';
+    setTimeout(()=>{el.style.opacity='0.6';}, 400);
+  }
+
+  function getCost(b, amount){
+    const owned = getBuilding(b.id);
+    if(amount==='max'){
+      let count=0; let cost=0; let price;
+      while(true){
+        price = b.baseCost * Math.pow(b.growth, owned+count);
+        if(state.yolk < cost+price) break;
+        cost += price; count++;
+      }
+      return {cost, count};
+    }
+    amount = Number(amount);
+    const cost = b.baseCost * (Math.pow(b.growth, owned+amount) - Math.pow(b.growth, owned)) / (b.growth-1);
+    return {cost, count:amount};
+  }
+
+  function buyBuilding(id){
+    const b = buildingDefs.find(x=>x.id===id);
+    const {cost, count} = getCost(b, uiBuyMode);
+    if(count<=0 || state.yolk < cost) return;
+    state.yolk -= cost;
+    state.buildings[id] += count;
+    state.lifetimeYolk -= 0;
+    toast('Purchased '+count+' '+b.name);
+  }
+
+  function buyUpgrade(id){
+    const up = upgradeDefs.find(u=>u.id===id);
+    if(!up || state.upgrades[id]) return;
+    if(state.yolk < up.cost) return;
+    state.yolk -= up.cost;
+    state.upgrades[id] = true;
+    toast('Upgrade: '+up.name);
+  }
+
+  function buyPrestigeUpgrade(id){
+    const up = prestigeUpgrades.find(u=>u.id===id);
+    if(!up || state.prestigeUpgrades[id]) return;
+    if(state.eyes < up.cost) return;
+    state.eyes -= up.cost;
+    state.prestigeUpgrades[id] = true;
+    if(id==='p12') state.rituals.unlocked = true;
+    toast('Eye remembers '+up.name);
+  }
+
+  function renderBuildings(){
+    const list = document.getElementById('building-list');
+    list.innerHTML='';
+    buildingDefs.forEach(b=>{
+      if(state.lifetimeYolk < b.unlock) return;
+      const div = document.createElement('div');
+      div.className='item';
+      const rate = b.yolk*getYolkMultiplier();
+      const costInfo = getCost(b, uiBuyMode);
+      const can = state.yolk>=costInfo.cost && costInfo.count>0;
+      div.innerHTML = `<div class="info"><div><strong>${b.name}</strong> <span class="tag">Owned ${getBuilding(b.id)}</span></div><small>${b.desc}</small><div><small>${formatNumber(rate*getBuilding(b.id))} yolk/s${b.static?` · ${formatNumber((b.static||0)*getStaticMultiplier()*getBuilding(b.id))} static/s`:''}</small></div><div><small>Next costs ${formatNumber(costInfo.cost)} (${costInfo.count}x)</small></div></div>`;
+      const btn = document.createElement('button');
+      btn.className='buy';
+      btn.textContent = can?`Buy ${uiBuyMode}`:`Need ${formatNumber(costInfo.cost - state.yolk)}`;
+      btn.disabled = !can;
+      btn.setAttribute('aria-label', `Buy ${uiBuyMode} ${b.name}`);
+      btn.onclick = ()=>buyBuilding(b.id);
+      div.appendChild(btn);
+      list.appendChild(div);
+    });
+  }
+
+  function renderUpgrades(){
+    const list = document.getElementById('upgrade-list');
+    list.innerHTML='';
+    const filter = document.getElementById('upgrade-search').value.toLowerCase();
+    upgradeDefs.forEach(up=>{
+      if(state.upgrades[up.id]) return;
+      if(filter && !up.name.toLowerCase().includes(filter) && !up.desc.toLowerCase().includes(filter)) return;
+      if(!isUpgradeUnlocked(up)) return;
+      const div = document.createElement('div');
+      div.className='item';
+      const can = state.yolk>=up.cost;
+      div.innerHTML = `<div class="info"><div><strong>${up.name}</strong></div><small>${up.desc}</small><div><small>Cost: ${formatNumber(up.cost)}</small></div></div>`;
+      const btn = document.createElement('button');
+      btn.className='buy';
+      btn.textContent = can?'Purchase':`Need ${formatNumber(up.cost - state.yolk)}`;
+      btn.disabled=!can;
+      btn.onclick=()=>buyUpgrade(up.id);
+      div.appendChild(btn);
+      list.appendChild(div);
+    });
+  }
+
+  function isUpgradeUnlocked(up){
+    const r = up.req||{};
+    if(r.yolk && state.lifetimeYolk<r.yolk) return false;
+    if(r.building && getBuilding(r.building)<(r.count||0)) return false;
+    if(r.up && !state.upgrades[r.up]) return false;
+    if(r.eyes && state.eyes < r.eyes) return false;
+    return true;
+  }
+
+  function renderPrestige(){
+    document.getElementById('prestige-progress').style.width = Math.min(100, prestigeGain()*10)+'%';
+    const list = document.getElementById('prestige-upgrades');
+    list.innerHTML='';
+    prestigeUpgrades.forEach(p=>{
+      const owned = state.prestigeUpgrades[p.id];
+      const div = document.createElement('div');
+      div.className='item';
+      div.innerHTML = `<div class="info"><div><strong>${p.name}</strong> ${owned?'<span class="tag">owned</span>':''}</div><small>${p.desc}</small><div><small>Cost: ${p.cost} Eyes</small></div></div>`;
+      const btn = document.createElement('button');
+      btn.className='buy';
+      btn.textContent = owned?'Owned':state.eyes>=p.cost?'Buy':'Need '+formatNumber(p.cost-state.eyes);
+      btn.disabled = owned || state.eyes<p.cost;
+      btn.onclick=()=>buyPrestigeUpgrade(p.id);
+      div.appendChild(btn);
+      list.appendChild(div);
+    });
+    const ritualDiv = document.getElementById('rituals');
+    ritualDiv.innerHTML = state.rituals.unlocked?'' : '<small>Earn your first Eye and buy Eye Ritual to unlock.</small>';
+    if(state.rituals.unlocked){
+      ritualDiv.innerHTML = '';
+      state.rituals.slots.forEach((slot,i)=>{
+        const sel = document.createElement('select');
+        sel.value = slot||'';
+        ritualOptions.forEach(o=>{
+          const opt = document.createElement('option');
+          opt.value=o.id; opt.textContent=o.name;
+          sel.appendChild(opt);
+        });
+        sel.onchange=()=>{state.rituals.slots[i]=sel.value;};
+        const wrap = document.createElement('div');
+        wrap.className='item';
+        wrap.innerHTML = `<div class="info"><div>Ritual Slot ${i+1}</div><small>${slot?ritualOptions.find(o=>o.id===slot).desc:'Choose a passive effect.'}</small></div>`;
+        wrap.appendChild(sel);
+        ritualDiv.appendChild(wrap);
+      });
+    }
+  }
+
+  function renderLore(){
+    const list = document.getElementById('lore-list');
+    list.innerHTML='';
+    loreEntries.forEach((text,i)=>{
+      const unlocked = state.lore[i];
+      const div = document.createElement('div');
+      div.className='item';
+      div.innerHTML = `<div class="info"><div><strong>Entry ${i+1}</strong></div><small>${unlocked?text:'???'}</small></div>`;
+      list.appendChild(div);
+    });
+  }
+
+  function renderAchievements(){
+    const list = document.getElementById('achievement-list');
+    list.innerHTML='';
+    achievementDefs.forEach(a=>{
+      const unlocked = state.achievements[a.id];
+      const div = document.createElement('div');
+      div.className='achievement'+(unlocked?'':' locked');
+      div.innerHTML = `<div><strong>${a.name}</strong><div><small>${a.desc}</small></div></div><div>${unlocked?'✓':'✕'}</div>`;
+      list.appendChild(div);
+    });
+  }
+
+  function renderStats(){
+    const el = document.getElementById('stats');
+    el.innerHTML = `
+      <p>Lifetime Yolk: ${formatNumber(state.lifetimeYolk)}</p>
+      <p>Lifetime Static: ${formatNumber(state.lifetimeStatic)}</p>
+      <p>Clicks: ${state.lifetimeClicks}</p>
+      <p>Time Played: ${(state.timePlayed/3600).toFixed(2)} h</p>
+      <p>Prestiges: ${state.prestigeCount}</p>
+      <p>Best Yolk/sec: ${formatNumber(state.bestYolkRate)}</p>
+      <p>Best Static/sec: ${formatNumber(state.bestStaticRate)}</p>
+      <p>Events experienced: ${state.statsEvents||0}</p>
+    `;
+  }
+
+  function renderHeader(){
+    document.getElementById('yolk-count').textContent = formatNumber(state.yolk);
+    document.getElementById('static-count').textContent = formatNumber(state.static);
+    document.getElementById('eyes-count').textContent = formatNumber(state.eyes);
+    document.getElementById('yolk-rate').textContent = '+'+formatNumber(getYolkPerSec(state))+'/s';
+    document.getElementById('static-rate').textContent = '+'+formatNumber(getStaticPerSec(state))+'/s';
+    document.getElementById('eyes-gain').textContent = 'Gain '+formatNumber(prestigeGain())+' on reset';
+    document.getElementById('time-played').textContent = (state.timePlayed/60).toFixed(1)+'m played';
+    document.getElementById('last-save').textContent = new Date(state.lastSave).toLocaleTimeString();
+    document.getElementById('prestige-btn').disabled = prestigeGain()<1;
+  }
+
+  function prestigeGain(){
+    return Math.floor(Math.sqrt(state.lifetimeYolk/1e6) * (getMultipliers().eyeBonus||1));
+  }
+
+  function prestige(){
+    const gain = prestigeGain();
+    if(gain<1) return;
+    state.eyes += gain;
+    state.prestigeCount +=1;
+    state.yolk=0; state.static=0; state.bonusClick=0; state.tempBuilding=1; state.tempEvent=1; state.statsEvents=0;
+    buildingDefs.forEach(b=>state.buildings[b.id]=0);
+    upgradeDefs.forEach(u=>state.upgrades[u.id]=false);
+    state.lastSave = Date.now();
+    toast('The Eye opens. You gained '+gain+' Eyes.');
+    if(state.prestigeUpgrades['p11']) autoBuyTick();
+  }
+
+  function tick(){
+    const yolkGain = getYolkPerSec(state)*(TICK_MS/1000);
+    const staticGain = getStaticPerSec(state)*(TICK_MS/1000);
+    state.yolk += yolkGain;
+    state.static += staticGain;
+    state.lifetimeYolk += yolkGain;
+    state.lifetimeStatic += staticGain;
+    state.timePlayed += TICK_MS/1000;
+    if(state.prestigeUpgrades['p11']) autoBuyTick();
+    currentEventCooldown -= (TICK_MS/1000) / (state.upgrades['event4']?0.9:1) / (state.tempEvent||1) / (getMultipliers().eventCooldown||1);
+    if(currentEventCooldown<=0) triggerEvent();
+  }
+
+  function render(){
+    renderHeader();
+    renderBuildings();
+    renderUpgrades();
+    renderPrestige();
+    renderLore();
+    renderAchievements();
+    renderStats();
+    applySettingsUI();
+  }
+
+  function triggerEventChance(){
+    if(Math.random()<0.02*(state.upgrades['event1']?1.5:1)) triggerEvent();
+  }
+
+  function triggerEvent(){
+    currentEventCooldown = 20;
+    const ev = events[Math.floor(Math.random()*events.length)];
+    const modal = document.getElementById('event-modal');
+    document.getElementById('event-text').textContent = ev.text;
+    const choices = document.getElementById('event-choices');
+    choices.innerHTML='';
+    const rewardMult = (state.upgrades['event2']?1.2:1)*(getMultipliers().eventReward||1);
+    ev.choices.forEach(ch=>{
+      const div = document.createElement('div');
+      div.className='choice';
+      div.innerHTML = `<strong>${ch.label}</strong>`;
+      div.onclick=()=>{ ch.effect(state,rewardMult); closeEvent(); state.statsEvents=(state.statsEvents||0)+1; };
+      choices.appendChild(div);
+    });
+    modal.style.display='flex';
+  }
+
+  function closeEvent(){ document.getElementById('event-modal').style.display='none'; }
+
+  function unlockLore(){
+    loreEntries.forEach((_,i)=>{
+      if(state.lore[i]) return;
+      const thresholds = [50,200,800,1500,2500,4000,7000,12000,20000,32000,50000,70000,90000,120000,150000,180000,210000,250000,300000,400000];
+      if(state.lifetimeYolk>=thresholds[i]) state.lore[i]=true;
+    });
+  }
+
+  function checkAchievements(){
+    achievementDefs.forEach(a=>{ if(!state.achievements[a.id] && a.check(state)) { state.achievements[a.id]=true; toast('Achievement: '+a.name); }});
+  }
+
+  function autoBuyTick(){
+    if(!state.prestigeUpgrades['p11']) return;
+    buildingDefs.forEach(b=>{
+      const {cost} = getCost(b,1);
+      if(state.yolk>=cost*1.5) buyBuilding(b.id);
+    });
+  }
+
+  function toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.display='block';
+    if(pendingToast) clearTimeout(pendingToast);
+    pendingToast = setTimeout(()=>t.style.display='none', 2500);
+  }
+
+  function applySettingsUI(){
+    document.getElementById('autosave').value = state.settings.autosave;
+    document.getElementById('offline-cap').value = state.settings.offlineCap;
+    document.getElementById('mute').checked = state.settings.mute;
+    document.getElementById('volume').value = state.settings.volume;
+    document.getElementById('crt-toggle').checked = state.settings.crt;
+    document.getElementById('number-format').value = state.settings.numberFormat;
+    document.getElementById('crt-overlay').style.display = state.settings.crt?'block':'none';
+  }
+
+  function bindUI(){
+    document.getElementById('yolk-btn').addEventListener('click', clickYolk);
+    document.addEventListener('keydown', e=>{ if(e.key===' '||e.key==='Enter'){ const btn=document.activeElement; if(btn===document.getElementById('yolk-btn')){ e.preventDefault(); clickYolk(); } } });
+    document.querySelectorAll('#tabs .tab-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        document.querySelectorAll('#tabs .tab-btn').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+        document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+      });
+    });
+    document.querySelectorAll('#purchase-mode .tab-btn').forEach(btn=>{
+      btn.addEventListener('click',()=>{ uiBuyMode=btn.dataset.buy; document.querySelectorAll('#purchase-mode .tab-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); renderBuildings(); });
+    });
+    document.querySelector('#purchase-mode .tab-btn[data-buy="1"]').classList.add('active');
+    document.getElementById('upgrade-search').addEventListener('input', renderUpgrades);
+    document.getElementById('prestige-btn').addEventListener('click', prestige);
+    document.getElementById('close-event').onclick=closeEvent;
+    document.getElementById('offline-ok').onclick=()=>document.getElementById('offline-modal').style.display='none';
+    document.getElementById('reset-btn').onclick=()=>document.getElementById('reset-modal').style.display='flex';
+    document.getElementById('reset-cancel').onclick=()=>document.getElementById('reset-modal').style.display='none';
+    document.getElementById('reset-confirm').onclick=hardReset;
+    document.getElementById('export-btn').onclick=exportSave;
+    document.getElementById('import-btn').onclick=importSave;
+    document.getElementById('autosave').onchange=e=>{state.settings.autosave=Math.max(5,Number(e.target.value)); restartAutosave();};
+    document.getElementById('offline-cap').onchange=e=>state.settings.offlineCap=Math.max(1,Number(e.target.value));
+    document.getElementById('mute').onchange=e=>{state.settings.mute=e.target.checked; updateAudio();};
+    document.getElementById('volume').oninput=e=>{state.settings.volume=Number(e.target.value); updateAudio();};
+    document.getElementById('crt-toggle').onchange=e=>{state.settings.crt=e.target.checked; document.getElementById('crt-overlay').style.display=e.target.checked?'block':'none';};
+    document.getElementById('number-format').onchange=e=>{state.settings.numberFormat=e.target.value; renderHeader();};
+  }
+
+  function updateAudio(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      clickGain = audioCtx.createGain();
+      clickGain.gain.value = 0.2;
+      clickGain.connect(audioCtx.destination);
+      ambienceGain = audioCtx.createGain();
+      ambienceGain.gain.value = 0.1;
+      ambienceGain.connect(audioCtx.destination);
+      ambienceNode = audioCtx.createOscillator();
+      ambienceNode.type='sine'; ambienceNode.frequency.value=20;
+      ambienceNode.connect(ambienceGain);
+      ambienceNode.start();
+    }
+    const vol = state.settings.mute?0:state.settings.volume;
+    clickGain.gain.value = vol*0.4;
+    ambienceGain.gain.value = vol*0.1;
+  }
+
+  function playClick(){
+    if(!audioCtx) updateAudio();
+    if(state.settings.mute) return;
+    const osc = audioCtx.createOscillator();
+    osc.type='triangle';
+    osc.frequency.value=320+Math.random()*30;
+    const gain = audioCtx.createGain();
+    gain.gain.value = state.settings.volume*0.3;
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.15);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime+0.15);
+  }
+
+  function startLoops(){
+    tickTimer = setInterval(()=>{ tick(); unlockLore(); checkAchievements(); }, TICK_MS);
+    renderTimer = setInterval(render, RENDER_MS);
+    restartAutosave();
+  }
+
+  function restartAutosave(){
+    if(autosaveTimer) clearInterval(autosaveTimer);
+    autosaveTimer = setInterval(saveState, state.settings.autosave*1000);
+  }
+
+  function exportSave(){
+    saveState();
+    const str = btoa(JSON.stringify(state));
+    navigator.clipboard.writeText(str).then(()=>toast('Save copied!')).catch(()=>alert('Copy failed. Save string:\n'+str));
+  }
+
+  function importSave(){
+    const str = prompt('Paste save string');
+    if(!str) return;
+    try {
+      const data = JSON.parse(atob(str.trim()));
+      if(data.version>VERSION){ alert('Save is from the future.'); return; }
+      localStorage.setItem(SAVE_KEY, str.trim());
+      location.reload();
+    } catch(e){ alert('Invalid save'); }
+  }
+
+  function hardReset(){
+    localStorage.removeItem(SAVE_KEY);
+    state = defaultState();
+    document.getElementById('reset-modal').style.display='none';
+    toast('Reset complete');
+  }
+
+  function showOffline(){
+    if(!state.pendingOffline) return;
+    const g = state.pendingOffline;
+    document.getElementById('offline-summary').textContent = `You drifted for ${(g.seconds/3600).toFixed(2)}h and gained ${formatNumber(g.yolk)} yolk and ${formatNumber(g.static)} static.`;
+    document.getElementById('offline-modal').style.display='flex';
+    state.pendingOffline=null;
+  }
+
+  function init(){
+    loadState();
+    bindUI();
+    render();
+    showOffline();
+    startLoops();
+    updateAudio();
+    if(state.settings.crt) document.getElementById('crt-overlay').style.display='block';
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
